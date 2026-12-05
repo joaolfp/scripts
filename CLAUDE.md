@@ -69,7 +69,7 @@ Labels are grouped by category prefix (`Clone:`, `Install:`, `Update:`) so relat
 | 9 | Create rust project | `cargo new <name>` + copies `rust_files.sh` |
 | 10 | Exit | prints `Bye bye 👋`, then `std::process::exit(0)` — quits the app |
 
-`crates/scripts-commands/rust_files.sh` is embedded into the binary via `include_str!` and written to disk at runtime when needed.
+`scripts/rust_files.sh` is embedded into the binary via `include_str!` and written to disk at runtime when needed.
 
 ## Testing
 
