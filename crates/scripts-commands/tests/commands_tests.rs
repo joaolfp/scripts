@@ -1,6 +1,6 @@
 #[test]
-fn registry_returns_twelve_commands() {
-	assert_eq!(scripts_commands::all().len(), 12);
+fn registry_returns_eleven_commands() {
+	assert_eq!(scripts_commands::all().len(), 11);
 }
 
 #[test]
@@ -15,7 +15,6 @@ fn registry_labels_in_order() {
 			"Clone: My repositories",
 			"Install: Releasor",
 			"Install: Claude",
-			"Install: Kiro",
 			"Update: mise",
 			"Update: Rust",
 			"Update: Claude",
@@ -38,7 +37,6 @@ fn commands_without_input_prompt() {
 		"Update: mise",
 		"Update: Rust",
 		"Install: Claude",
-		"Install: Kiro",
 		"Update: Claude",
 		"Update: Omarchy",
 		"Exit",

@@ -39,7 +39,6 @@ scripts
 | Clone: My repositories | `hoc m` |
 | Install: Releasor | `cargo install releasor` |
 | Install: Claude | `curl -fsSL https://claude.ai/install.sh \| bash` |
-| Install: Kiro | `curl -fsSL https://cli.kiro.dev/install \| bash` |
 | Update: mise | `brew upgrade mise` |
 | Update: Rust | `rustup update` |
 | Update: Claude | `claude update` |
