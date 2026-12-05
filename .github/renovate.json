@@ -10,5 +10,20 @@
         "*"
       ]
     }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the Rust toolchain version embedded in rust_files.sh",
+      "depNameTemplate": "rust",
+      "packageNameTemplate": "rust-lang/rust",
+      "datasourceTemplate": "github-releases",
+      "managerFilePatterns": [
+        "/(^|/)rust_files\\.sh$/"
+      ],
+      "matchStrings": [
+        "channel\\s*=\\s*\"(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\""
+      ]
+    }
   ]
 }
