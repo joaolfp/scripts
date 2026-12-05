@@ -170,7 +170,7 @@ jobs:
 '
 
 RUST_TOOLCHAIN_TOML_CONTENT='[toolchain]
-channel = "1.97.0"
+channel = "1.100.1"
 components = ["clippy", "rustfmt"]
 '
 
