@@ -1,5 +1,5 @@
 use anyhow::Result;
-use dialoguer::{Input, Select, theme::DraculaTheme};
+use demand::{DemandOption, Input, Select, Theme};
 use scripts_core::AppCommand;
 
 pub fn run() -> Result<()> {
@@ -26,7 +26,13 @@ pub fn run() -> Result<()> {
 fn interruptible<T>(result: Result<T>) -> Result<Option<T>> {
 	match result {
 		Ok(value) => Ok(Some(value)),
-		Err(e) if e.to_string().contains("interrupted") => Ok(None),
+		Err(e)
+			if e
+				.downcast_ref::<std::io::Error>()
+				.is_some_and(|e| e.kind() == std::io::ErrorKind::Interrupted) =>
+		{
+			Ok(None)
+		}
 		Err(e) => Err(e),
 	}
 }
@@ -68,11 +74,17 @@ fn build_top_entries(commands: &[Box<dyn AppCommand>]) -> Vec<TopEntry> {
 }
 
 fn select_from(prompt: &str, labels: &[&str]) -> Result<usize> {
-	Select::with_theme(&DraculaTheme::default())
-		.with_prompt(prompt)
-		.items(labels)
-		.default(0)
-		.interact()
+	let theme = Theme::dracula();
+	let options = labels
+		.iter()
+		.enumerate()
+		.map(|(index, label)| DemandOption::with_label(*label, index))
+		.collect();
+
+	Select::new(prompt)
+		.theme(&theme)
+		.options(options)
+		.run()
 		.map_err(Into::into)
 }
 
@@ -103,9 +115,17 @@ pub fn get_user_input(command: &dyn AppCommand) -> Result<String> {
 		return Ok(String::new());
 	};
 
-	let input = Input::with_theme(&DraculaTheme::default())
-		.with_prompt(prompt)
-		.interact_text()?;
+	let theme = Theme::dracula();
+	let input = Input::new(prompt)
+		.theme(&theme)
+		.validation(|value| {
+			if value.trim().is_empty() {
+				Err("Value cannot be empty")
+			} else {
+				Ok(())
+			}
+		})
+		.run()?;
 
 	Ok(input)
 }

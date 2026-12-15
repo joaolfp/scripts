@@ -8,7 +8,7 @@ edition = "2024"
 
 [workspace.dependencies]
 anyhow = "1.0.100"
-dialoguer = { git = "https://github.com/joaolfp/dialoguer", branch = "hotfix/hide-cursor" }
+demand = "2.4.3"
 duct = "1.1.1"
 scripts-commands = { path = "crates/scripts-commands" }
 scripts-core = { path = "crates/scripts-core" }

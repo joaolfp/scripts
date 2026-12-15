@@ -24,7 +24,7 @@ To add a new menu command from a plain-language description, use the `/add-comma
 
 ## Architecture
 
-This is a CLI tool that presents an interactive menu of developer scripts using [dialoguer](https://github.com/console-rs/dialoguer). The selected command is then executed.
+This is a CLI tool that presents an interactive menu of developer scripts using [demand](https://github.com/jdx/demand). The selected command is then executed.
 
 The project is a Cargo workspace (root `Cargo.toml` holds `[workspace.package]` version/edition and shared `[workspace.dependencies]`) with three crates under `crates/`:
 
@@ -38,7 +38,7 @@ Dependency direction: `scripts` → `scripts-commands` → `scripts-core`.
 
 **Flow:**
 1. `crates/scripts/src/main.rs` — calls `app::run()`.
-2. `crates/scripts/src/app.rs` — gets the list from `scripts_commands::all()`, renders a `dialoguer::Select` menu (`show_menu()`), a `dialoguer::Input` prompt if the command has an `input_prompt` (`get_user_input()`), then calls `execute()` on the selected command.
+2. `crates/scripts/src/app.rs` — gets the list from `scripts_commands::all()`, renders a `demand::Select` menu (`show_menu()`), a `demand::Input` prompt if the command has an `input_prompt` (`get_user_input()`), then calls `execute()` on the selected command.
 3. `crates/scripts-core/src/lib.rs` — defines the `AppCommand` trait (`label`, `input_prompt`, `execute`) and `run_in_terminal`.
 4. `crates/scripts-commands/src/lib.rs` — declares the command modules and `all()`; re-exports `AppCommand`.
 
