@@ -1,77 +1,38 @@
+/// Every menu option, in order, with the text it asks for (if any).
+const EXPECTED: &[(&str, Option<&str>)] = &[
+	("Clone: HeroesOfCode's repositories", None),
+	("Clone: My repositories", None),
+	("Install: Releasor", None),
+	("Install: Claude", None),
+	("Update: mise", None),
+	("Update: Rust", None),
+	("Update: Claude", None),
+	("Update: Omarchy", None),
+	("Releasor", Some("Package name")),
+	("Create rust project", Some("Project name")),
+	("Exit", None),
+];
+
 #[test]
-fn registry_returns_eleven_commands() {
-	assert_eq!(scripts_commands::all().len(), 11);
+fn registry_matches_expected_labels_and_prompts() {
+	let commands = scripts_commands::all();
+	let actual: Vec<(&str, Option<&str>)> = commands
+		.iter()
+		.map(|c| (c.label(), c.input_prompt()))
+		.collect();
+
+	assert_eq!(actual, EXPECTED);
 }
 
 #[test]
-fn registry_labels_in_order() {
+fn only_exit_quits_and_it_is_last() {
 	let commands = scripts_commands::all();
-	let labels: Vec<&str> = commands.iter().map(|c| c.label()).collect();
+	let quitting: Vec<&str> = commands
+		.iter()
+		.filter(|c| c.quits())
+		.map(|c| c.label())
+		.collect();
 
-	assert_eq!(
-		labels,
-		[
-			"Clone: HeroesOfCode's repositories",
-			"Clone: My repositories",
-			"Install: Releasor",
-			"Install: Claude",
-			"Update: mise",
-			"Update: Rust",
-			"Update: Claude",
-			"Update: Omarchy",
-			"Releasor",
-			"Create rust project",
-			"Exit",
-		]
-	);
-}
-
-#[test]
-fn commands_without_input_prompt() {
-	let commands = scripts_commands::all();
-
-	let no_prompt = [
-		"Clone: HeroesOfCode's repositories",
-		"Clone: My repositories",
-		"Install: Releasor",
-		"Update: mise",
-		"Update: Rust",
-		"Install: Claude",
-		"Update: Claude",
-		"Update: Omarchy",
-		"Exit",
-	];
-
-	for cmd in &commands {
-		if no_prompt.contains(&cmd.label()) {
-			assert!(
-				cmd.input_prompt().is_none(),
-				"{} should have no prompt",
-				cmd.label()
-			);
-		}
-	}
-}
-
-#[test]
-fn commands_with_input_prompt() {
-	let commands = scripts_commands::all();
-
-	let expected = [
-		("Releasor", "Package name"),
-		("Create rust project", "Project name"),
-	];
-
-	for (label, prompt) in expected {
-		let cmd = commands
-			.iter()
-			.find(|c| c.label() == label)
-			.unwrap_or_else(|| panic!("command '{label}' not found"));
-
-		assert_eq!(
-			cmd.input_prompt(),
-			Some(prompt),
-			"wrong prompt for '{label}'"
-		);
-	}
+	assert_eq!(quitting, ["Exit"]);
+	assert_eq!(commands.last().map(|c| c.label()), Some("Exit"));
 }

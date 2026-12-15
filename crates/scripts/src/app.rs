@@ -16,8 +16,13 @@ pub fn run() -> Result<()> {
 			None => return Ok(()),
 		};
 
-		if let Err(e) = commands[selected].execute(&input) {
+		let command = &commands[selected];
+		if let Err(e) = command.execute(&input) {
 			eprintln!("Error: {e:?}");
+		}
+
+		if command.quits() {
+			return Ok(());
 		}
 	}
 }
@@ -37,24 +42,21 @@ fn interruptible<T>(result: Result<T>) -> Result<Option<T>> {
 	}
 }
 
-enum TopEntry {
+enum TopEntry<'a> {
 	Direct(usize),
-	Category(&'static str, Vec<usize>),
+	Category(&'a str, Vec<usize>),
 }
 
-fn category_of(label: &str) -> Option<&'static str> {
-	if label.starts_with("Clone:") {
-		Some("Clone")
-	} else if label.starts_with("Install:") {
-		Some("Install")
-	} else if label.starts_with("Update:") {
-		Some("Update")
-	} else {
-		None
-	}
+/// The category of a label written as `Category: Name`, e.g. `Update` for `Update: Rust`.
+fn category_of(label: &str) -> Option<&str> {
+	label
+		.split_once(": ")
+		.map(|(category, _)| category)
+		.filter(|category| !category.is_empty())
 }
 
-fn build_top_entries(commands: &[Box<dyn AppCommand>]) -> Vec<TopEntry> {
+/// Groups commands that share a category into one entry, kept at the position of the first one.
+fn build_top_entries(commands: &[Box<dyn AppCommand>]) -> Vec<TopEntry<'_>> {
 	let mut entries: Vec<TopEntry> = Vec::new();
 
 	for (index, command) in commands.iter().enumerate() {
@@ -128,4 +130,60 @@ pub fn get_user_input(command: &dyn AppCommand) -> Result<String> {
 		.run()?;
 
 	Ok(input)
+}
+
+#[cfg(test)]
+mod tests {
+	use anyhow::Result;
+
+	use super::*;
+
+	struct Fake(&'static str);
+
+	impl AppCommand for Fake {
+		fn label(&self) -> &str {
+			self.0
+		}
+
+		fn execute(&self, _input: &str) -> Result<()> {
+			Ok(())
+		}
+	}
+
+	fn commands(labels: &[&'static str]) -> Vec<Box<dyn AppCommand>> {
+		labels
+			.iter()
+			.map(|label| Box::new(Fake(label)) as Box<dyn AppCommand>)
+			.collect()
+	}
+
+	#[test]
+	fn category_comes_from_label_prefix() {
+		assert_eq!(category_of("Update: Rust"), Some("Update"));
+		assert_eq!(category_of("Remove: Node"), Some("Remove"));
+		assert_eq!(category_of("Create rust project"), None);
+		assert_eq!(category_of(": nothing"), None);
+	}
+
+	#[test]
+	fn groups_commands_by_category() {
+		let commands = commands(&[
+			"Clone: A",
+			"Update: B",
+			"Clone: C",
+			"Releasor",
+			"Remove: D",
+			"Exit",
+		]);
+
+		let entries: Vec<String> = build_top_entries(&commands)
+			.iter()
+			.map(|entry| match entry {
+				TopEntry::Direct(index) => format!("{index}"),
+				TopEntry::Category(name, indices) => format!("{name}{indices:?}"),
+			})
+			.collect();
+
+		assert_eq!(entries, ["Clone[0, 2]", "Update[1]", "3", "Remove[4]", "5"]);
+	}
 }

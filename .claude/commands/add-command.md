@@ -48,31 +48,30 @@ Use the tool's usual capitalization (`mise`, `Rust`, `Homebrew`, `Node`). If a c
 
 ## Step 3 — Write the code
 
-Match the existing files exactly (hard tabs, same imports, same shape). Name the file/struct after the label:
-`Update: Homebrew` → `crates/scripts-commands/src/update_homebrew.rs`, `struct UpdateHomebrew`.
+Match the existing code exactly (hard tabs, same imports, same shape).
 
-Without input:
+**Simple command** (one fixed program with fixed arguments, no input) — the common case. Don't create a file: add one line to `all()` in `crates/scripts-commands/src/lib.rs`:
 
 ```rust
-use scripts_core::{AppCommand, run_in_terminal};
-use anyhow::Result;
-
-pub struct UpdateHomebrew;
-
-impl AppCommand for UpdateHomebrew {
-	fn label(&self) -> &str {
-		"Update: Homebrew"
-	}
-
-	fn execute(&self, _input: &str) -> Result<()> {
-		run_in_terminal("brew", &["update"])
-	}
-}
+		Box::new(Simple::new("Update: Homebrew", "brew", &["update"])),
 ```
 
-With input:
+Shell pipelines go through bash: `Simple::new("Install: Claude", "bash", &["-c", "curl -fsSL https://claude.ai/install.sh | bash"])`.
+
+**Command with input or custom logic** — create its own file, named after the label:
+`Install: Node` → `crates/scripts-commands/src/install_node.rs`, `struct InstallNode`.
 
 ```rust
+use anyhow::Result;
+use scripts_core::{AppCommand, run_in_terminal};
+
+pub struct InstallNode;
+
+impl AppCommand for InstallNode {
+	fn label(&self) -> &str {
+		"Install: Node"
+	}
+
 	fn input_prompt(&self) -> Option<&str> {
 		Some("Node version")
 	}
@@ -80,20 +79,22 @@ With input:
 	fn execute(&self, version: &str) -> Result<()> {
 		run_in_terminal("mise", &["use", "-g", &format!("node@{version}")])
 	}
+}
 ```
+
+Pass user input as a separate argument, never inside a `bash -c` string. To run something inside a folder use `run_in_dir`. Then add `mod <file>;` (alphabetical) and the struct to the `use crate::{…}` block in `lib.rs`.
+
+In both cases, insert the entry in `all()` in the right group:
+- `Clone:` items → after the last `Clone:` item
+- `Install:` items → after the last `Install:` item
+- `Update:` items → after the last `Update:` item
+- A new category (e.g. `Remove:`) → after the last prefixed item; the menu groups it into its own submenu automatically
+- Other → after the last unprefixed item, **always before `Exit`** (Exit must stay last).
 
 Then:
 
-1. **`crates/scripts-commands/src/lib.rs`** — add `mod <file>;` keeping the module list alphabetical, import the struct (keep the `use crate::{…}` block sorted as rustfmt would) and insert `Box::new(<Struct>)` in `all()` in the right group:
-   - `Clone:` items → after the last `Clone:` item
-   - `Install:` items → after the last `Install:` item
-   - `Update:` items → after the last `Update:` item
-   - Other → after the last unprefixed item, **always before `Exit`** (Exit must stay last).
-2. **`crates/scripts-commands/tests/commands_tests.rs`**:
-   - Bump the count in `registry_returns_*_commands` (rename the test to the new number in words, e.g. `registry_returns_twelve_commands`).
-   - Insert the label at the same position in `registry_labels_in_order`.
-   - Add the label to `commands_without_input_prompt`, **or** add `(label, prompt)` to `commands_with_input_prompt`.
-3. **`CLAUDE.md`** — insert a row in the "Menu items and their indices" table at the correct position and renumber the indices below it.
+1. **`crates/scripts-commands/tests/commands_tests.rs`** — insert `("<label>", None)` or `("<label>", Some("<prompt>"))` into `EXPECTED` at the same position as in `all()`.
+2. **`CLAUDE.md`** — insert a row in the "Menu items and their indices" table at the correct position and renumber the indices below it.
 
 ## Step 4 — Verify
 

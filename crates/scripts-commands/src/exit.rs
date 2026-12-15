@@ -10,6 +10,10 @@ impl AppCommand for Exit {
 
 	fn execute(&self, _input: &str) -> Result<()> {
 		println!("Bye bye 👋");
-		std::process::exit(0);
+		Ok(())
+	}
+
+	fn quits(&self) -> bool {
+		true
 	}
 }
